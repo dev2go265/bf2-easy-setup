@@ -15,6 +15,7 @@
 #          --no-self-update  skip step 1
 
 set -u
+setopt extendedglob
 SCRIPT="${0:A}"
 ROOT="${SCRIPT:h:h}"
 REPO="dev2go265/bf2-easy-setup"; BRANCH="main"
@@ -214,21 +215,56 @@ if [[ -f "$HUBEXE" ]] && { [[ ! -f "$GAMEDIR/BF2.exe.patchlog.bf2hub" ]] || bf2_
   fi
 fi
 
-# ------------------------------------------------------------ 5. AIX 2.0 (optional)
-if [[ -d "$PAYLOAD/aix2" || -d "$GAMEDIR/mods/aix2" ]]; then
+# ------------------------------------------------------------ 5. AIX 2.0 co-op bot mod (optional, mods/aix2)
+# Payload, either form:
+#   Payload/aix2/                                         a copy of mods/aix2 from a machine that has AIX 2.0 (no installer needed)
+#   Payload/AIX_2.0_CORE_MOD.exe + Payload/aix_2.0_core_maps.exe   the two official installers (core mod first, then maps)
+AIXDIR="$GAMEDIR/mods/aix2"
+AIXCORE=$(print -l "$PAYLOAD"/(#i)aix_2.0_core_mod.exe(N) | head -1)
+AIXMAPS=$(print -l "$PAYLOAD"/(#i)aix_2.0_core_maps.exe(N) | head -1)
+run_aix_installers() {
+  [[ -n "$AIXCORE" && -n "$AIXMAPS" ]] || return 1
+  say "Running the official AIX 2.0 installers under Wine (core mod, then maps)."
+  print "    Each one opens a setup window: click through it and keep the Battlefield 2 folder it suggests"
+  print "    (C:\\Program Files (x86)\\EA Games\\Battlefield 2)."
+  ( cd "${AIXCORE:h}" && "$WINE" "$AIXCORE" >/dev/null 2>&1 )
+  ( cd "${AIXMAPS:h}" && "$WINE" "$AIXMAPS" >/dev/null 2>&1 )
+  [[ -d "$AIXDIR" ]]
+}
+if [[ -d "$PAYLOAD/aix2" || -n "$AIXCORE" || -d "$AIXDIR" ]]; then
   say "Optional component: AIX 2.0 co-op bot mod (mods/aix2)"
   if ! grep -q $'^aix2\t' "$MANIFEST"; then
-    note "The AIX 2.0 file list has not been published in the manifest yet."
-    if [[ ! -d "$GAMEDIR/mods/aix2" && -d "$PAYLOAD/aix2" ]] && (( ! VERIFY_ONLY )); then
-      mkdir -p "$GAMEDIR/mods" && copyclone "$PAYLOAD/aix2" "$GAMEDIR/mods/aix2" && note "Copied AIX 2.0 from Payload/aix2."
+    note "The AIX 2.0 file list is not published in the manifest yet (see README: publish it once from a clean install)."
+    if [[ ! -d "$AIXDIR" ]] && (( ! VERIFY_ONLY )); then
+      if [[ -d "$PAYLOAD/aix2" ]]; then
+        mkdir -p "$GAMEDIR/mods" && copyclone "$PAYLOAD/aix2" "$AIXDIR" && note "Copied AIX 2.0 from Payload/aix2."
+      elif ! run_aix_installers; then
+        note "AIX 2.0 is not installed. Put AIX_2.0_CORE_MOD.exe and aix_2.0_core_maps.exe (or a Payload/aix2 folder) in Payload."
+      fi
     fi
   else
     check_component aix2 "$GAMEDIR"
     if (( ${#BAD} )) && (( ! VERIFY_ONLY )); then
       restore_from "$PAYLOAD/aix2" "$GAMEDIR" "mods/aix2/"
-      (( ${#BAD} )) && note "AIX 2.0: ${#BAD} files could not be restored; put the AIX 2.0 files in Payload/aix2 and run this again." || note "AIX 2.0 is complete."
+      if (( ${#BAD} )) && run_aix_installers; then check_component aix2 "$GAMEDIR"; fi
+      (( ${#BAD} )) && note "AIX 2.0: ${#BAD} files could not be restored; put the AIX 2.0 payload in Payload and run this again." || note "AIX 2.0 is complete and matches the manifest."
     fi
   fi
+fi
+
+# ------------------------------------------------------------ 6. LAN co-op defaults (bots fill both teams when you host)
+COOP="$ROOT/lan/coop-defaults.con"
+if [[ -f "$COOP" ]] && (( ! VERIFY_ONLY )); then
+  n=0
+  for f in "$PROFILES"/*/ServerSettings.con(N); do
+    perl -e 'my ($d,$f)=@ARGV; my (%v,@k);
+      open D,"<",$d or die; while(<D>){ s/\r?\n$//; next if /^rem\b/i || !/^(\S+)\s+(.*)$/; $v{$1}=$2; push @k,$1 } close D;
+      open F,"<",$f or die; my @l=<F>; close F; my %s; my $old=join("",@l);
+      for (@l){ if (/^(\S+)\s/ && exists $v{$1}) { $_="$1 $v{$1}\r\n"; $s{$1}=1 } }
+      for my $k (@k){ push @l,"$k $v{$k}\r\n" unless $s{$k} }
+      my $new=join("",@l); if ($new ne $old) { open F,">",$f or die; print F $new; close F }' "$COOP" "$f" && (( n++ ))
+  done
+  say "LAN co-op defaults applied to $n game profile(s): $(grep -h -o -E 'setMaxPlayers [0-9]+|setCoopBotCount [0-9]+' "$COOP" | tr '\n' ' ')"
 fi
 
 # ------------------------------------------------------------ 6. launcher
@@ -236,6 +272,10 @@ if (( ! VERIFY_ONLY )); then
   mkdir -p "$HOME/Games"
   if ! cmp -s "$ROOT/mac/Play Battlefield 2.command" "$LAUNCHER"; then
     cp "$ROOT/mac/Play Battlefield 2.command" "$LAUNCHER" && chmod +x "$LAUNCHER" && say "Launcher refreshed: $LAUNCHER"
+  fi
+  AIXLAUNCHER="$HOME/Games/Play Battlefield 2 AIX Co-op.command"
+  if [[ -d "$AIXDIR" ]] && ! cmp -s "$ROOT/mac/Play Battlefield 2 AIX Co-op.command" "$AIXLAUNCHER"; then
+    cp "$ROOT/mac/Play Battlefield 2 AIX Co-op.command" "$AIXLAUNCHER" && chmod +x "$AIXLAUNCHER" && say "AIX co-op launcher ready: $AIXLAUNCHER"
   fi
 fi
 

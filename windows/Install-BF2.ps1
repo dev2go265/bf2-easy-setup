@@ -278,23 +278,34 @@ function Ensure-BF2Hub($gameDir) {
 }
 
 # ---------------------------------------------------------------- AIX 2.0 (optional)
+# Payload, either form:
+#   Payload\aix2\                     a copy of mods\aix2 from a machine that has AIX 2.0 (no installer needed)
+#   Payload\AIX_2.0_CORE_MOD.exe and Payload\aix_2.0_core_maps.exe   the two official installers (core mod first, then maps)
+function Run-AIXInstallers($gameDir) {
+    $core = Join-Path $Payload 'AIX_2.0_CORE_MOD.exe'
+    $maps = Join-Path $Payload 'aix_2.0_core_maps.exe'
+    if (-not ((Test-Path -LiteralPath $core) -and (Test-Path -LiteralPath $maps)) -or -not $OnWindows) { return $false }
+    Write-Host "AIX 2.0 setup opens twice (core mod, then maps). Install both into this Battlefield 2 folder: $gameDir"
+    Wait-Installer (Start-Process -FilePath $core -WorkingDirectory $Payload -PassThru) 'the AIX 2.0 core mod installer'
+    Wait-Installer (Start-Process -FilePath $maps -WorkingDirectory $Payload -PassThru) 'the AIX 2.0 core maps installer'
+    return (Test-Path -LiteralPath (Join-Path $gameDir 'mods\aix2'))
+}
 function Ensure-AIX($gameDir, $rows) {
     $aixRows = @($rows | Where-Object Component -eq 'aix2')
     $aixDir = Join-Path $gameDir 'mods\aix2'
-    $installer = Get-ChildItem -LiteralPath $Payload -Filter 'AIX*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-    $wanted = (Test-Path -LiteralPath $AixPayload) -or $installer -or (Test-Path -LiteralPath $aixDir)
+    $haveInstallers = Test-Path -LiteralPath (Join-Path $Payload 'AIX_2.0_CORE_MOD.exe')
+    $wanted = (Test-Path -LiteralPath $AixPayload) -or $haveInstallers -or (Test-Path -LiteralPath $aixDir)
     if (-not $wanted) { return }
     Step 'Optional component: AIX 2.0 co-op bot mod (mods\aix2)'
     if ($aixRows.Count -eq 0) {
-        Log 'The AIX 2.0 file list has not been published in the manifest yet.'
+        Log 'The AIX 2.0 file list is not published in the manifest yet (see README: publish it once from a clean install).'
         if (-not (Test-Path -LiteralPath $aixDir) -and -not $VerifyOnly) {
             if (Test-Path -LiteralPath $AixPayload) {
                 Log 'Copying AIX 2.0 from Payload\aix2 ...'
                 New-Item -ItemType Directory -Force -Path $aixDir | Out-Null
                 Copy-Item -Path (Join-Path $AixPayload '*') -Destination $aixDir -Recurse -Force
-            } elseif ($installer -and $OnWindows) {
-                Write-Host "AIX 2.0 setup will open ($($installer.Name)). Install it into this Battlefield 2 folder: $gameDir"
-                Wait-Installer (Start-Process -FilePath $installer.FullName -PassThru) 'the AIX 2.0 installer'
+            } elseif (-not (Run-AIXInstallers $gameDir)) {
+                Log 'AIX 2.0 is not installed. Put AIX_2.0_CORE_MOD.exe and aix_2.0_core_maps.exe (or a Payload\aix2 folder) in Payload.'
             }
         }
         return
@@ -303,13 +314,47 @@ function Ensure-AIX($gameDir, $rows) {
     $bad = @(Show-Summary 'AIX 2.0' $res)
     if ($bad.Count -eq 0 -or $VerifyOnly) { return }
     $bad = @(Restore-FromFolder $gameDir $bad $AixPayload 'mods/aix2/')
-    if ($bad.Count -gt 0 -and $installer -and $OnWindows) {
-        Write-Host "Some AIX 2.0 files are still missing; running its installer ($($installer.Name)). Choose the same Battlefield 2 folder."
-        Wait-Installer (Start-Process -FilePath $installer.FullName -PassThru) 'the AIX 2.0 installer'
+    if ($bad.Count -gt 0 -and (Run-AIXInstallers $gameDir)) {
         $bad = @(Test-Component $gameDir $rows 'aix2' | Where-Object { $_.Status -in 'missing', 'changed' })
     }
-    if ($bad.Count -gt 0) { Log "AIX 2.0: $($bad.Count) files could not be restored. Put the AIX 2.0 files in Payload\aix2 (or its installer in Payload) and run this again." }
-    else { Log 'AIX 2.0 is complete.' }
+    if ($bad.Count -gt 0) { Log "AIX 2.0: $($bad.Count) files could not be restored. Put the AIX 2.0 payload in Payload and run this again." }
+    else { Log 'AIX 2.0 is complete and matches the manifest.' }
+}
+
+# ---------------------------------------------------------------- LAN co-op defaults and firewall
+# Merges lan\coop-defaults.con into every game profile so whoever hosts gets the same bot-filled co-op game.
+function Apply-CoopDefaults {
+    $defs = Join-Path (Join-Path $Root 'lan') 'coop-defaults.con'
+    if (-not (Test-Path -LiteralPath $defs) -or $VerifyOnly) { return }
+    $values = [ordered]@{}
+    foreach ($l in Get-Content -LiteralPath $defs) {
+        if ($l -match '^\s*rem\b' -or $l -notmatch '^(\S+)\s+(.*)$') { continue }
+        $values[$Matches[1]] = $Matches[2]
+    }
+    $profilesRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Battlefield 2\Profiles'
+    $files = @(Get-ChildItem -Path (Join-Path $profilesRoot '*\ServerSettings.con') -ErrorAction SilentlyContinue)
+    Step 'LAN co-op defaults (bots fill both teams when you host)'
+    if ($files.Count -eq 0) { Log 'No game profile yet. Start the game once, create your profile, then run this installer again.'; return }
+    foreach ($f in $files) {
+        $lines = [System.Collections.Generic.List[string]](Get-Content -LiteralPath $f.FullName)
+        $seen = @{}
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^(\S+)\s' -and $values.Contains($Matches[1])) { $lines[$i] = "$($Matches[1]) $($values[$Matches[1]])"; $seen[$Matches[1]] = $true }
+        }
+        foreach ($k in $values.Keys) { if (-not $seen[$k]) { $lines.Add("$k $($values[$k])") } }
+        Set-Content -LiteralPath $f.FullName -Value $lines -Encoding ASCII
+    }
+    Log "Applied to $($files.Count) profile(s): max players $($values['GameServerSettings.setMaxPlayers']), co-op bots $($values['GameServerSettings.setCoopBotCount'])."
+}
+function Ensure-Firewall($gameDir) {
+    if ($VerifyOnly) { return }
+    $exe = Join-Path $gameDir 'BF2.exe'
+    try {
+        if (-not (Get-NetFirewallRule -DisplayName 'Battlefield 2 (LAN)' -ErrorAction SilentlyContinue)) {
+            New-NetFirewallRule -DisplayName 'Battlefield 2 (LAN)' -Direction Inbound -Program $exe -Action Allow -Profile Private, Domain | Out-Null
+            Log 'Windows Firewall: allowed Battlefield 2 on private and domain networks (for hosting LAN games).'
+        }
+    } catch { Log "Could not add the firewall rule ($($_.Exception.Message)). Windows will ask the first time you host; choose Allow." }
 }
 
 # ================================================================ main
@@ -379,8 +424,9 @@ if ($bad.Count -gt 0 -and -not $VerifyOnly) {
 }
 Dismount-Dvd
 
-if ($OnWindows) { Ensure-BF2Hub $dir }
+if ($OnWindows) { Ensure-BF2Hub $dir; Ensure-Firewall $dir }
 Ensure-AIX $dir $rows
+if ($OnWindows) { Apply-CoopDefaults }
 
 if ($OnWindows -and -not $VerifyOnly) {
     Step 'Desktop shortcut'
@@ -396,6 +442,14 @@ if ($OnWindows -and -not $VerifyOnly) {
     $s.IconLocation = (Join-Path $dir 'BF2.exe') + ',0'; $s.Description = 'Battlefield 2 (1.50, widescreen)'
     $s.Save()
     Log "Shortcut: $lnk -> BF2.exe $launchArgs"
+    if (Test-Path -LiteralPath (Join-Path $dir 'mods\aix2')) {
+        $lnk2 = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Battlefield 2 AIX Co-op.lnk'
+        $s2 = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk2)
+        $s2.TargetPath = Join-Path $dir 'BF2.exe'; $s2.Arguments = "+modPath mods/aix2 $launchArgs"; $s2.WorkingDirectory = $dir
+        $s2.IconLocation = (Join-Path $dir 'BF2.exe') + ',0'; $s2.Description = 'Battlefield 2 with the AIX 2.0 co-op bot mod'
+        $s2.Save()
+        Log "Shortcut: $lnk2 -> BF2.exe +modPath mods/aix2 $launchArgs"
+    }
 }
 
 Write-Host ''

@@ -1,0 +1,12 @@
+rem LAN co-op defaults for whoever hosts a game. Both installers merge these lines into every game profile
+rem (Profiles/<n>/ServerSettings.con) on every run, so all machines host the same bot-filled co-op game.
+rem Change a value here, commit, and everyone gets it on their next installer run.
+GameServerSettings.setServerName "BF2 LAN Co-op"
+GameServerSettings.setInternet 0
+GameServerSettings.setMaxPlayers 64
+GameServerSettings.setCoopBotCount 48
+GameServerSettings.setCoopBotRatio 50
+GameServerSettings.setCoopBotDifficulty 50
+GameServerSettings.setAutoBalanceTeam 1
+GameServerSettings.setTeamRatio 100
+GameServerSettings.setSvPunkBuster 0
