@@ -1,0 +1,12 @@
+VideoSettings.setTerrainQuality 2
+VideoSettings.setGeometryQuality 2
+VideoSettings.setLightingQuality 2
+VideoSettings.setDynamicLightingQuality 1
+VideoSettings.setDynamicShadowsQuality 1
+VideoSettings.setEffectsQuality 2
+VideoSettings.setTextureQuality 2
+VideoSettings.setTextureFilteringQuality 2
+VideoSettings.setResolution 2880x1800@60Hz
+VideoSettings.setAntialiasing Off
+VideoSettings.setViewDistanceScale 1
+VideoSettings.setVideoOptionScheme 3

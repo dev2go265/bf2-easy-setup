@@ -1,0 +1,34 @@
+GeneralSettings.setPlayedVOHelp "HUD_HELP_SPAWNSCREEN_KITTAB_pickArmyAndKit"
+GeneralSettings.setPlayedVOHelp "HUD_HELP_PLAYER_CONTROLS_moveMouseToLook"
+GeneralSettings.setPlayedVOHelp "HUD_HELP_PLAYER_CONTROLS_zoomAltFire"
+GeneralSettings.setPlayedVOHelp "HUD_HELP_MENU_CONTROLS_changeWeapon"
+GeneralSettings.setPlayedVOHelp "HUD_HELP_GAMEPLAY_captureFlag"
+GeneralSettings.setPlayedVOHelp "HUD_HELP_MENU_CONTROLS_callMedicWhenManDown"
+GeneralSettings.setSortOrder 0
+GeneralSettings.setSortKey ""
+GeneralSettings.setNumRoundsPlayed 0
+GeneralSettings.setServerFilter ""
+GeneralSettings.setHUDTransparency 204
+GeneralSettings.setCrosshairColor 255 255 0 204
+GeneralSettings.setBuddytagColor 0 0 0
+GeneralSettings.setSquadtagColor 0 255 0
+GeneralSettings.setMinimapRotate 0
+GeneralSettings.setMinimapTransparency 204
+GeneralSettings.setViewIntroMovie 0
+GeneralSettings.setOutOfVoting 0
+GeneralSettings.setBFTVSaveDirectory ""
+GeneralSettings.setConfirmQuit 0
+GeneralSettings.setMapIconAlphaTransparency 255
+GeneralSettings.setUseAdvancedServerBrowser 0
+GeneralSettings.setUseBots 1
+GeneralSettings.setMaxBots 16
+GeneralSettings.setMaxBotsIncludeHumans 1
+GeneralSettings.setBotSkill 0
+GeneralSettings.setLastAwardsCheckDate 1795770087
+GeneralSettings.setAllowPunkBuster 0
+GeneralSettings.setItemSelectionReverseItems 1
+GeneralSettings.setToggleFilters 63616
+GeneralSettings.setAutoReload 1
+GeneralSettings.setAutoReady 0
+GeneralSettings.setConnectionType 5
+GeneralSettings.setLCDDisplayModes 1

@@ -1,0 +1,5 @@
+LocalProfile.setName "__PLAYERNAME__"
+LocalProfile.setNick "__PLAYERNAME__"
+LocalProfile.setGamespyNick ""
+LocalProfile.setTotalPlayedTime 0
+LocalProfile.setNumTimesLoggedIn 0

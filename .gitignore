@@ -1,0 +1,16 @@
+# The game payload is a one-time local piece and never goes into git.
+Payload/
+*.iso
+*.exe
+*.tgz
+*.tar.gz
+*.zip
+*.bik
+# Never commit anything that could hold a CD key.
+*key*.txt
+*cdkey*
+*serial*
+# OS and editor clutter
+.DS_Store
+._*
+Thumbs.db
