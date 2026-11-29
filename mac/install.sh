@@ -60,7 +60,7 @@ root_commit() {
 
 if (( ! QUICK )); then
   print "Battlefield 2 Complete Collection - Easy Setup for Mac (install and update)"
-  print "-----------------------------------------------------------------------------"
+  print -r -- "-----------------------------------------------------------------------------"
   say "Started from $ROOT (version $(cat "$ROOT/manifest/VERSION" 2>/dev/null), commit $(root_commit | cut -c1-7))"
 fi
 

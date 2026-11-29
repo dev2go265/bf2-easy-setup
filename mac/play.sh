@@ -33,7 +33,7 @@ main() {
 
   local localsha="$(cat "$S/.commit" 2>/dev/null)" ver="$(cat "$S/manifest/VERSION" 2>/dev/null)"
   print -P "%B$title%b  (Easy Setup version ${ver:-unknown}, ${localsha:0:7})"
-  print "------------------------------------------------------------"
+  print -r -- "------------------------------------------------------------"
 
   # ---- 1. update check
   if (( ! CHECKED )); then
