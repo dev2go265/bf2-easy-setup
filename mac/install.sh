@@ -18,6 +18,7 @@
 #          --payload DIR     use this Payload folder (default: Payload next to this script, then the last one used)
 #          --quick-check     fast check for the play launcher (sizes, dates, extra files); exit 0 = clean, 3 = needs a full check
 #          --play-update     run from the play launcher: no questions, no first install, does not wait for a key at the end
+#          --no-aix          do not run the AIX 2.0 installers in this run
 
 set -u
 setopt extendedglob
@@ -37,12 +38,12 @@ STATE="$APP/state"
 VERIFIED="$APP/verified.tsv"
 REMOVED_ROOT="$HOME/Games/BF2 Easy Setup removed files"
 LOG="${TMPDIR:-/tmp}/BF2-EasySetup.log"
-VERIFY_ONLY=0; SELF_UPDATE=1; QUICK=0; PLAY=0; PAYLOAD_ARG=""
+VERIFY_ONLY=0; SELF_UPDATE=1; QUICK=0; PLAY=0; NOAIX=0; PAYLOAD_ARG=""
 ARGS=("$@")
 while (( $# )); do
   case "$1" in
     --verify-only) VERIFY_ONLY=1;; --no-self-update) SELF_UPDATE=0;;
-    --quick-check) QUICK=1; SELF_UPDATE=0;; --play-update) PLAY=1;;
+    --quick-check) QUICK=1; SELF_UPDATE=0;; --play-update) PLAY=1;; --no-aix) NOAIX=1;;
     --payload) shift; PAYLOAD_ARG="${1:-}";;
   esac
   shift
@@ -304,7 +305,7 @@ AIXMAPS=$(print -l "$PAYLOAD"/(#i)aix_2.0_core_maps.exe(N) | head -1)
 AIXCORE_MD5=d6ccbdd5996bf7eb1967e738c48e58d1 AIXMAPS_MD5=505c285ae24de5778eb310f43cd47e64
 run_aix_installers() {
   [[ -n "$AIXCORE" && -n "$AIXMAPS" ]] || return 1
-  (( PLAY )) && return 1
+  (( PLAY || NOAIX )) && return 1
   say "Checking the AIX 2.0 installers against ModDB's published MD5 hashes..."
   [[ "$(md5 -q "$AIXCORE")" == $AIXCORE_MD5 ]] || { note "$AIXCORE is not the official file (MD5 differs); not running it."; return 1; }
   [[ "$(md5 -q "$AIXMAPS")" == $AIXMAPS_MD5 ]] || { note "$AIXMAPS is not the official file (MD5 differs); not running it."; return 1; }
