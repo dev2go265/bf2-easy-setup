@@ -1,12 +1,17 @@
-# bf2-easy-setup manifest: Battlefield 2 v1.5.3153-802.0 reference install.
+# bf2-easy-setup manifest: the known-good Battlefield 2 v1.5.3153-802.0 game (the reference game folder on the drive).
+# Every machine must end up 1:1 with it: every listed file present with exactly this SHA-256, and no other files
+# in the game folder (except the "allow" rows below). The installers restore anything else and move extras out.
 # Tab separated: component <TAB> source <TAB> size <TAB> sha256 <TAB> path
-#   component: bf2 = the game, aix2 = AIX 2.0 co-op bot mod (optional, under mods/aix2)
+#   component: bf2 = the game, aix2 = AIX 2.0 co-op bot mod (under mods/aix2), allow = see below
 #   source:    base = EA installer from the DVD, p141 = official 1.41 patch, p150 = official 1.50 patch,
-#              bf2hub = accepted alternate hash after the BF2Hub client patched the file,
-#              aix2 = AIX 2.0 payload
+#              aix2 = AIX 2.0 (official installers plus the official 1.5 server hotfix)
 #   path:      relative to the Battlefield 2 install folder, forward slashes
-# A path may appear more than once; a file is correct if it matches any of its listed hashes.
-# Files not listed here (logs, caches, PunkBuster, BF2Hub's own DLLs, settings the game writes) are never touched.
+# allow rows: files the game writes itself while running (path is a pattern, * matches anything).
+#   They are not part of the known-good game and are left alone.
+allow	-	0	-	PATCH.ERR
+allow	-	0	-	mods/*/settings/usersettings.con
+allow	-	0	-	*desktop.ini
+allow	-	0	-	*thumbs.db
 bf2	p150	1507328	4f56fa54a540e91844fa654cf25b09e261463b66db58bb1498f540df197db00b	AIDLL.dll
 bf2	p150	2977792	3ccfd267bad681625e9db66ed733d61f2fd2b7838652208bbf304e23b351fd55	AIDLL_w32ded.dll
 bf2	base	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	Admin/__init__.py
@@ -587,5 +592,3 @@ bf2	base	468	54d659de16ad7ea3b1cb7e75636d7feb777ef980891090b51aad4cc45b9872cc	ro
 bf2	base	4710	4e8eb6683294b1e55062efebc4160296eb92003468927517475db49bef039983	uninstall.ico
 bf2	base	17	3c597977a13815611335791f68959e70ebebd5619d52a0b27829a586d924c72f	voip.con
 bf2	base	98304	c7d224c2cfe8d38582c1b21a6ebb6033b2ec66cab01e8fbf016ae73ff0fe3e99	zlib122.dll
-bf2	bf2hub	6556160	da8e80a53443a8f29165f51349d62628a24441854ac418c90a838d3920d6c7db	BF2.exe
-bf2	bf2hub	4980736	61b85dd1b0358ae79946cc7767dbaeba117e9ce2cdddfa1cae048d0f90100c95	bf2_w32ded.exe
